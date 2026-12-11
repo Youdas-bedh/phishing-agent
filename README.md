@@ -144,3 +144,11 @@ python -m compileall -q src tests
 ## Limites
 
 Le score ML n’est pas calibré et ne doit pas être interprété comme une certitude. Les en-têtes d’authentification ne sont utiles que s’ils proviennent de serveurs de confiance configurés. L’outil n’inspecte pas les pièces jointes et n’exécute pas les liens. Une vérification humaine reste nécessaire avant toute décision importante.
+
+## Auteur
+
+**Youdas Bedhouche**
+
+Projet personnel consacré à la cybersécurité, au machine learning explicable et à l'IA agentique locale.
+
+[Profil GitHub](https://github.com/Youdas-bedh)
