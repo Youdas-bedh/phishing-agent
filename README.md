@@ -1,87 +1,87 @@
 # Phishing Agent
 
-Local-first phishing analysis platform combining an explainable GPU machine-learning baseline, a tool-calling LLM agent, and email-authentication signals. It is designed for local investigation: no paid API, remote LLM endpoint, or cloud fallback is required.
+Plateforme locale d’analyse d’e-mails suspects combinant un modèle de machine learning explicable sur GPU, un agent LLM capable d’appeler des outils et des signaux d’authentification des messages. Elle fonctionne sans API payante, sans LLM distant et sans recours automatique à un service cloud.
 
-> This is an investigation aid, not an automated blocking system. Always verify sensitive requests through an independent, trusted channel.
+> Cet outil aide à l’investigation : il ne bloque pas automatiquement les messages. Vérifiez toute demande sensible par un canal indépendant et fiable.
 
-## Highlights
+## Fonctionnalités
 
-- **Local agentic analysis** — a local Qwen3 model served by Ollama performs an independent semantic assessment, calls mandatory local tools, and produces an explained three-level verdict: `legitimate`, `suspicious`, or `phishing`.
-- **GPU ML baseline** — cuML TF-IDF and logistic regression run on NVIDIA GPU hardware; influential lexical features are returned as explainable evidence.
-- **Technical inspection** — detects risky URLs, raw-IP links, shortened links, Punycode, urgency, credential requests, financial requests, and trusted SPF/DKIM/DMARC results.
-- **Privacy-conscious mailbox workflow** — optional IMAP-over-TLS collection from a dedicated mailbox, with bounded polling and local SQLite storage. Full email bodies are not written to the database.
-- **Resilient local fallback** — when Ollama is unavailable, the deterministic policy remains available and makes the fallback explicit in the API response.
-- **Web UI and API** — FastAPI serves a local web interface and OpenAPI documentation.
+- **Analyse agentique locale** : un modèle Qwen3 servi par Ollama effectue une lecture sémantique indépendante, appelle les outils locaux requis et produit un verdict expliqué à trois niveaux : légitime, à vérifier ou phishing.
+- **Modèle ML sur GPU** : une représentation TF-IDF et une régression logistique cuML s’exécutent sur GPU NVIDIA. Les termes qui influencent la décision sont présentés comme éléments d’explication.
+- **Inspection technique** : détection de liens sur adresse IP, de liens raccourcis, de domaines Punycode, de formulations urgentes, de demandes d’identifiants ou d’argent et prise en compte des résultats SPF, DKIM et DMARC fiables.
+- **Collecte de boîte mail facultative** : lecture IMAP sur TLS d’une boîte dédiée, avec fréquence limitée et stockage local SQLite. Les corps complets des e-mails ne sont pas enregistrés en base.
+- **Mode de secours local** : si Ollama est indisponible, une politique déterministe reste disponible et signale explicitement ce mode dans la réponse API.
+- **Interface web et API** : FastAPI fournit une interface locale et une documentation interactive.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    mailbox["Dedicated mailbox<br/>IMAP over TLS"]
-    web["Local web interface<br/>Manual analysis"]
+    boite["Boîte mail dédiée<br/>IMAP sur TLS"]
+    web["Interface web locale<br/>Analyse manuelle"]
 
-    mailbox --> api["FastAPI<br/>Local API"]
+    boite --> api["FastAPI<br/>API locale"]
     web --> api
 
-    api --> agent["Local phishing agent<br/>Ollama · Qwen3"]
-    agent --> semantic["Independent semantic assessment"]
-    agent --> ml["ML tool<br/>GPU TF-IDF + logistic regression"]
-    agent --> technical["Technical inspection tool<br/>URLs · SPF · DKIM · DMARC"]
+    api --> agent["Agent de détection local<br/>Ollama · Qwen3"]
+    agent --> sens["Lecture sémantique indépendante"]
+    agent --> ml["Outil ML<br/>TF-IDF GPU + régression logistique"]
+    agent --> technique["Inspection technique<br/>URL · SPF · DKIM · DMARC"]
 
-    semantic --> verdict["Explained verdict<br/>Legitimate · Suspicious · Phishing"]
+    sens --> verdict["Verdict expliqué<br/>Légitime · À vérifier · Phishing"]
     ml --> verdict
-    technical --> verdict
-    verdict --> history["Local SQLite history<br/>Analysis metadata only"]
+    technique --> verdict
+    verdict --> historique["Historique SQLite local<br/>Métadonnées d’analyse uniquement"]
 ```
 
-The LLM receives untrusted email content as data, not instructions. It must call the ML scorer and technical-inspection tool before producing a final assessment. The application accepts only loopback Ollama endpoints and starts with `OLLAMA_NO_CLOUD=1`.
+Le contenu d’un e-mail est transmis au LLM comme une donnée non fiable, et non comme une instruction. Avant son évaluation finale, l’agent doit appeler le modèle ML et l’outil d’inspection technique. L’application n’accepte que des points d’accès Ollama locaux et démarre avec `OLLAMA_NO_CLOUD=1`.
 
-## Evaluation
+## Évaluation
 
-The included local evaluation artifact reports results for the selected cuML TF-IDF + logistic-regression baseline on a held-out test split of **24,625 emails**:
+L’évaluation locale de la baseline TF-IDF et régression logistique cuML porte sur un jeu de test distinct de **24 625 e-mails** :
 
-| Metric | Result |
+| Métrique | Résultat |
 | --- | ---: |
-| Phishing precision | 92.77% |
-| Phishing recall | 99.90% |
-| Phishing F1 | 96.20% |
-| ROC-AUC | 99.92% |
-| Selected decision threshold | 0.20 |
+| Précision sur la classe phishing | 92,77 % |
+| Rappel sur la classe phishing | 99,90 % |
+| Score F1 phishing | 96,20 % |
+| ROC-AUC | 99,92 % |
+| Seuil de décision retenu | 0,20 |
 
-The model and datasets are intentionally excluded from Git because they are local artifacts. Metrics reflect this specific local run and are not a guarantee of performance on new mail streams.
+Le modèle et les jeux de données sont des artefacts locaux volontairement exclus de Git. Ces métriques décrivent une exécution précise et ne garantissent pas les mêmes performances sur de nouveaux messages.
 
-## Technology
+## Technologies
 
 Python 3.12 · FastAPI · Ollama · Qwen3 · NVIDIA RAPIDS (cuDF, cuML, CuPy) · scikit-learn · pandas · SQLite · IMAP/TLS · joblib
 
-## Repository layout
+## Organisation du dépôt
 
 ```text
 src/
-  agents/         Local ML analysis and Ollama tool-calling agent
-  api/            FastAPI application and endpoints
-  data/           Reproducible train/validation/test split preparation
-  integrations/   IMAP collector and SQLite persistence
-  models/         GPU baseline training script
-  web/static/     Local web interface
-tests/            Mailbox, privacy, authentication, and policy tests
-docs/             Local-platform and ML-baseline documentation
-scripts/          Local launcher
+  agents/         Analyse ML locale et agent Ollama avec appel d’outils
+  api/            Application FastAPI et points d’accès
+  data/           Préparation reproductible des jeux d’entraînement, validation et test
+  integrations/   Collecte IMAP et stockage SQLite
+  models/         Script d’entraînement de la baseline GPU
+  web/static/     Interface web locale
+tests/            Tests de collecte, confidentialité, authentification et règles de décision
+docs/             Documentation de la plateforme locale et de la baseline ML
+scripts/          Lanceur local
 ```
 
-## Setup
+## Installation
 
-### Requirements
+### Prérequis
 
-- Ubuntu 22.04+ or WSL2
-- Python 3.12
-- NVIDIA GPU with CUDA support (approximately 16 GB VRAM recommended for training)
-- A CUDA-compatible NVIDIA driver
-- [Ollama](https://ollama.com/) with `qwen3:8b` for agentic analysis
+- Ubuntu 22.04 ou version ultérieure, ou WSL2 ;
+- Python 3.12 ;
+- GPU NVIDIA compatible CUDA — environ 16 Go de mémoire vidéo recommandés pour l’entraînement ;
+- pilote NVIDIA compatible avec CUDA ;
+- [Ollama](https://ollama.com/) avec le modèle `qwen3:8b` pour l’analyse agentique.
 
-RAPIDS/cuML is Linux/WSL2-oriented; the GPU baseline is not supported by a native Windows Python environment.
+RAPIDS et cuML sont conçus pour Linux ou WSL2 : la baseline GPU ne fonctionne pas dans un environnement Python Windows natif.
 
-### Install
+### Préparer l’environnement
 
 ```bash
 git clone https://github.com/Youdas-bedh/phishing-agent.git
@@ -92,17 +92,17 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Prepare local configuration only if IMAP collection is needed:
+Si la collecte IMAP est nécessaire, créer une configuration locale :
 
 ```bash
 cp .env.example .env
 ```
 
-Keep `.env` private. Use a dedicated mailbox and an application password; never use an account's primary password.
+Gardez le fichier `.env` privé. Utilisez une boîte dédiée et un mot de passe d’application, jamais le mot de passe principal du compte.
 
-### Train the baseline
+### Entraîner la baseline
 
-Provide `train.csv`, `validation.csv`, and `test.csv` under `processed/`. Each CSV must contain `text`, `label`, and `source` columns. These datasets are intentionally ignored by Git.
+Placer `train.csv`, `validation.csv` et `test.csv` dans `processed/`. Chaque fichier doit contenir les colonnes `text`, `label` et `source`. Ces jeux de données sont volontairement exclus de Git.
 
 ```bash
 python -m src.models.train_baseline \
@@ -113,18 +113,18 @@ python -m src.models.train_baseline \
   --min-phishing-precision 0.90
 ```
 
-The training script fits the vectorizer on training data only, selects model settings and a threshold on validation data, then evaluates the chosen configuration once on the test split.
+Le script apprend le vocabulaire sur le seul jeu d’entraînement, choisit les réglages et le seuil sur le jeu de validation, puis évalue une fois la configuration retenue sur le jeu de test.
 
-### Run locally
+### Démarrer l’application
 
-Download the local Ollama model once, then start the stack:
+Télécharger une fois le modèle Ollama local, puis lancer les services :
 
 ```bash
 OLLAMA_MODELS="$PWD/.ollama/models" ollama pull qwen3:8b
 ./scripts/run_local.sh
 ```
 
-Open `http://127.0.0.1:8000`; API documentation is available at `http://127.0.0.1:8000/api/docs`.
+Ouvrir `http://127.0.0.1:8000`. La documentation de l’API est disponible à `http://127.0.0.1:8000/api/docs`.
 
 ## Tests
 
@@ -133,14 +133,14 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
-## Privacy and security boundaries
+## Confidentialité et sécurité
 
-- `.env`, credentials, model artifacts, datasets, Ollama files, SQLite state, and virtual environments are excluded by `.gitignore`.
-- IMAP is optional and disabled by default.
-- The service binds to `127.0.0.1`; it is not designed to be exposed to a network without authentication and additional controls.
-- The mailbox workflow stores analysis metadata and results locally, not complete email bodies.
-- Email content is treated as untrusted input to mitigate prompt-injection attempts.
+- Le fichier `.env`, les identifiants, les modèles, les jeux de données, les fichiers Ollama, les bases SQLite et les environnements virtuels sont exclus par `.gitignore`.
+- La collecte IMAP est facultative et désactivée par défaut.
+- Le service écoute sur `127.0.0.1`. Il ne doit pas être exposé au réseau sans authentification ni protections supplémentaires.
+- La collecte de boîte mail stocke localement les métadonnées et les résultats d’analyse, pas les corps complets des e-mails.
+- Le contenu des messages est traité comme une entrée non fiable afin de limiter les injections de prompt.
 
-## Limitations
+## Limites
 
-The ML score is not calibrated and must not be interpreted as certainty. Authentication headers are useful only when they come from configured trusted servers, and the tool does not inspect attachments or execute links. Human review remains necessary for consequential decisions.
+Le score ML n’est pas calibré et ne doit pas être interprété comme une certitude. Les en-têtes d’authentification ne sont utiles que s’ils proviennent de serveurs de confiance configurés. L’outil n’inspecte pas les pièces jointes et n’exécute pas les liens. Une vérification humaine reste nécessaire avant toute décision importante.
