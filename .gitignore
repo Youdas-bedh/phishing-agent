@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environments and model runtime
+.venv/
+venv/
+.ollama/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*/
+secrets/
+
+# Private datasets, trained artifacts, and local analysis state
+/data/
+/processed/
+/models/
+/state/
+*.sqlite
+*.sqlite3
+*.db
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

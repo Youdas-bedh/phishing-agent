@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Analyse locale d'emails avec une baseline GPU de detection de phishing." />
+    <title>Phishing Agent</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <a class="brand" href="/" aria-label="Phishing Agent, accueil">
+        <span class="brand-mark" aria-hidden="true">PA</span>
+        <span>
+          <strong>Phishing Agent</strong>
+          <small>Analyse locale GPU</small>
+        </span>
+      </a>
+      <div class="system-status" id="system-status" role="status">
+        <span class="status-dot"></span>
+        <span id="status-label">Connexion au modele</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="workspace" aria-label="Analyse d'un email">
+        <form class="email-editor" id="analysis-form">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Nouvelle analyse</p>
+              <h1>Inspecter un email</h1>
+            </div>
+            <button class="button secondary" type="button" id="load-example">Charger un exemple</button>
+          </div>
+
+          <div class="metadata-grid">
+            <label>
+              <span>Expéditeur</span>
+              <input id="sender" name="sender" type="text" placeholder="service@example.com" maxlength="500" />
+            </label>
+            <label>
+              <span>Destinataire</span>
+              <input id="recipient" name="recipient" type="text" placeholder="vous@example.com" maxlength="500" />
+            </label>
+          </div>
+
+          <label>
+            <span>Objet</span>
+            <input id="subject" name="subject" type="text" placeholder="Objet de l'email" maxlength="1000" />
+          </label>
+
+          <label class="body-field">
+            <span>Corps du message</span>
+            <textarea
+              id="body"
+              name="body"
+              placeholder="Collez ici le contenu de l'email..."
+              maxlength="100000"
+              required
+            ></textarea>
+          </label>
+
+          <div class="editor-footer">
+            <span id="character-count">0 caractere</span>
+            <div class="form-actions">
+              <button class="button ghost" type="button" id="clear-form">Effacer</button>
+              <button class="button primary" type="submit" id="analyze-button">
+                <span class="button-label">Analyser l'email</span>
+                <span class="button-loader" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <section class="analysis-panel" aria-live="polite" aria-busy="false">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-visual" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <h2>En attente d'un email</h2>
+            <p>Le score, les indices et les recommandations apparaitront ici.</p>
+          </div>
+
+          <div class="result-view" id="result-view" hidden>
+            <div class="result-header">
+              <div>
+                <p class="eyebrow">Décision combinée</p>
+                <h2 id="verdict-title">Resultat</h2>
+                <p id="verdict-summary"></p>
+              </div>
+              <div class="risk-gauge" id="risk-gauge" role="img" aria-label="Score de risque">
+                <div class="gauge-inner">
+                  <strong id="risk-score">0%</strong>
+                  <span>score ML</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="model-stats">
+              <div><span>Verdict agent</span><strong id="verdict-label">-</strong></div>
+              <div><span>Avis baseline</span><strong id="baseline-label">-</strong></div>
+              <div><span>Score ML</span><strong id="model-score-value">-</strong></div>
+              <div><span>Latence</span><strong id="latency-value">-</strong></div>
+            </div>
+
+            <div class="authentication-strip" aria-label="Authentification du message">
+              <span>SPF <strong id="auth-spf">Inconnu</strong></span>
+              <span>DKIM <strong id="auth-dkim">Inconnu</strong></span>
+              <span>DMARC <strong id="auth-dmarc">Inconnu</strong></span>
+            </div>
+
+            <div class="agent-section" id="agent-section">
+              <div class="agent-heading">
+                <div>
+                  <p class="eyebrow">Agent IA local</p>
+                  <h3 id="agent-model">Qwen3</h3>
+                </div>
+                <span class="agent-status" id="agent-status">Analyse terminée</span>
+              </div>
+              <p class="agent-summary" id="agent-summary"></p>
+              <ul class="agent-reasoning" id="agent-reasoning"></ul>
+              <div class="agent-action">
+                <span>Décision conseillée</span>
+                <strong id="agent-action"></strong>
+              </div>
+              <div class="agent-meta">
+                <span id="agent-semantic"></span>
+                <span id="agent-tools"></span>
+                <span id="agent-latency"></span>
+              </div>
+            </div>
+
+            <div class="result-section">
+              <div class="subheading">
+                <h3>Signaux observes</h3>
+                <span id="signal-count">0</span>
+              </div>
+              <div class="signal-list" id="signal-list"></div>
+            </div>
+
+            <div class="result-section">
+              <h3>Termes influents</h3>
+              <div class="evidence-groups">
+                <div>
+                  <span class="evidence-label risk-text">Vers phishing</span>
+                  <div class="tag-list" id="risk-evidence"></div>
+                </div>
+                <div>
+                  <span class="evidence-label safe-text">Vers légitime</span>
+                  <div class="tag-list" id="safe-evidence"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="result-section recommendations">
+              <h3>Actions recommandées</h3>
+              <ol id="recommendation-list"></ol>
+            </div>
+          </div>
+
+          <div class="error-state" id="error-state" hidden role="alert">
+            <strong>Analyse impossible</strong>
+            <p id="error-message"></p>
+          </div>
+        </section>
+      </section>
+
+      <section class="mailbox-section" aria-labelledby="mailbox-title">
+        <div class="mailbox-heading">
+          <div>
+            <p class="eyebrow">Collecte IMAP</p>
+            <h2 id="mailbox-title">Boîte d’analyse</h2>
+          </div>
+          <div class="mailbox-controls">
+            <span class="mailbox-status" id="mailbox-status">Vérification</span>
+            <button class="button secondary" type="button" id="sync-mailbox">Synchroniser</button>
+          </div>
+        </div>
+        <div class="mailbox-address" id="mailbox-address"></div>
+        <div class="mailbox-list" id="mailbox-list" aria-live="polite"></div>
+      </section>
+
+      <section class="history-section" aria-labelledby="history-title">
+        <div class="history-heading">
+          <div>
+            <p class="eyebrow">Session locale</p>
+            <h2 id="history-title">Analyses récentes</h2>
+          </div>
+          <button class="button ghost" type="button" id="clear-history">Vider</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Modèle TF-IDF + régression logistique</span>
+      <span>Score statistique non calibré, traitement local</span>
+    </footer>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
